@@ -15,7 +15,7 @@ ENUMS = {
     "review_status": {
         "not_applicable", "pending", "in_progress", "reviewed", "refresh_due"
     },
-    "project_status": {"active", "archived"},
+    "project_status": {"reviewing", "portfolio", "archived", "active"},
     "process_stage": {
         "screening", "diligence", "ic", "closing", "monitoring", "archived"
     },
@@ -170,15 +170,15 @@ def validate(project_dir: Path, workspace_root: Path | None = None) -> list[str]
         if not isinstance(state.get(key), str) or state[key] not in allowed:
             errors.append(f"invalid {key}: {state.get(key)!r}")
 
-    archived_location = "归档" in project_dir.parts
+    archived_location = project_dir.parent.name == "归档" and project_dir.parent.parent.name == "项目"
     if archived_location and state.get("project_status") != "archived":
         errors.append("project under 项目/归档 must use project_status=archived")
     if not archived_location and state.get("project_status") == "archived":
         errors.append("archived project must be located under 项目/归档")
     if state.get("project_status") == "archived" and state.get("process_stage") != "archived":
         errors.append("archived project must use process_stage=archived")
-    if state.get("project_status") == "active" and state.get("process_stage") == "archived":
-        errors.append("active project cannot use process_stage=archived")
+    if state.get("project_status") in ("reviewing", "portfolio", "active") and state.get("process_stage") == "archived":
+        errors.append("open project cannot use process_stage=archived")
 
     if state.get("intake_mode") == "historical_review":
         if state.get("historical_outcome") == "not_applicable":

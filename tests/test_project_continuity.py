@@ -38,12 +38,57 @@ class ProjectContinuityTests(unittest.TestCase):
         output.mkdir(parents=True)
         note = output / "Example_项目判断与todo.md"
         note.write_bytes(b"existing investment memo")
-        result = self.historical("invested")
+        result = self.historical("invested", "--project-status", "portfolio")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(note.read_bytes(), b"existing investment memo")
         state = json.loads((output / "Example_项目状态.json").read_text())
         self.assertEqual(state["historical_outcome"], "invested")
         self.assertEqual(state["process_stage"], "monitoring")
+
+    def test_current_category_does_not_follow_historical_outcome(self):
+        for name, status, directory in (("Review", None, "项目"),
+                                        ("Managed", "portfolio", "项目"),
+                                        ("Exited", "archived", "项目/归档")):
+            with self.subTest(name=name):
+                args = ["--project-status", status] if status else []
+                result = self.run_cli("init_historical_review.py", "--project-name", name,
+                                      "--sector", "Sample", "--outcome", "invested", *args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                folder = self.root / directory / name
+                state = json.loads((folder / "输出文档" / f"{name}_项目状态.json").read_text())
+                self.assertEqual(state["project_status"], status or "reviewing")
+                self.assertEqual(state["historical_outcome"], "invested")
+                self.assertEqual(self.run_cli("validate_project.py", "--project-dir", str(folder)).returncode, 0)
+
+    def test_pending_first_screen_advances_to_review(self):
+        result = self.run_cli("init_project_state.py", "--project-name", "Example", "--sector", "Sample")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        state = json.loads((self.active / "输出文档/Example_项目状态.json").read_text())
+        self.assertEqual((state["project_status"], state["process_stage"], state["investment_decision"]),
+                         ("reviewing", "screening", "continue"))
+        self.assertEqual(state["judgment_display"], "待初筛")
+
+    def test_status_is_independent_from_decision_and_archive_stage_matches_location(self):
+        result = self.run_cli("init_project_state.py", "--project-name", "Example", "--sector", "Sample",
+                              "--decision", "observe")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        state_path = self.active / "输出文档/Example_项目状态.json"
+        state = json.loads(state_path.read_text())
+        self.assertEqual((state["project_status"], state["investment_decision"]), ("reviewing", "pause"))
+        for status, decision in (("reviewing", "invest"), ("portfolio", "pass"), ("active", "observe")):
+            with self.subTest(status=status):
+                state.update(project_status=status, investment_decision=decision, process_stage="closing")
+                state_path.write_text(json.dumps(state))
+                self.assertEqual(self.run_cli("validate_project.py", "--project-dir", str(self.active)).returncode, 0)
+                state["process_stage"] = "archived"
+                state_path.write_text(json.dumps(state))
+                self.assertIn("open project", self.run_cli("validate_project.py", "--project-dir", str(self.active)).stdout)
+
+    def test_conflicting_archive_location_is_rejected_before_creating_files(self):
+        result = self.run_cli("init_project_state.py", "--project-name", "Example", "--sector", "Sample",
+                              "--project-dir", str(self.archived), "--project-status", "portfolio")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.archived.exists())
 
     def test_reopen_uses_existing_archive_and_new_history_gets_its_template(self):
         first = self.historical("pass")
