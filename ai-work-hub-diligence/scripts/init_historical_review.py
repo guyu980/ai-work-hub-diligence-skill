@@ -87,7 +87,7 @@ def main() -> int:
     if args.reopen and status != "reviewing":
         parser.error("--reopen requires a project under current review")
     if status == "portfolio":
-        decision, process_stage, judgment = "invested", "monitoring", "已投在管，进行历史复盘"
+        decision, process_stage, judgment = "invested", "monitoring", "已投，进行投后复盘"
     elif status == "archived":
         decision = {"pass": "pass", "invested": "invested", "unknown": "pause"}[args.outcome]
         process_stage, judgment = "archived", "已归档，进行历史复盘"

@@ -15,7 +15,7 @@ One company owns one running judgment/todo and one structured state. Update them
 - Invested company, fund or transaction: inherit the current business view and work on the requested operating/transaction question. Keep detailed holdings, budgets and clauses in their existing papers.
 - Non-project expert interview, podcast or thematic source: use `ai-work-hub-memory-graph`; no company folder or project title.
 - Explicit formal deep research: use `ai-work-hub-deep-research`; its report is not a second running judgment.
-- Classify each project as 在看 (`reviewing`), 在管 (`portfolio`) or 归档 (`archived`) in its existing state. Archive after the owner confirms a project-level pass or closure, or a full exit ends management. Record the final view and reopening signals, move the project under `项目/归档/`, and update links and state together. A decision about a particular round belongs in the running judgment.
+- Use the existing `project_status` to group opportunities under review (`reviewing`), current holdings or ongoing post-investment responsibilities (`portfolio`), and closed projects (`archived`). Archive after the owner confirms a project-level pass or closure, or a full exit ends management. Record the final view and reopening signals, move the project under `项目/归档/`, and update links and state together. A decision about a particular round belongs in the running judgment.
 
 Confirm an unknown workspace path on first use. Reuse known paths and project aliases later. For **new-project setup only**, read [project-setup.md](references/project-setup.md): layout, initializer and one-time `Project <项目名>` naming. Naming uses dedicated tooling → official App Server → readback. Do not check titles again on subsequent updates.
 
