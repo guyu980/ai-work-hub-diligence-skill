@@ -68,6 +68,8 @@ def main() -> int:
     parser.add_argument("--review-as-of", default=str(date.today()))
     parser.add_argument("--sector", required=True)
     parser.add_argument("--project-dir")
+    parser.add_argument("--project-status", choices=["reviewing", "portfolio", "archived"],
+                        help="Current relationship. Use portfolio for a verified current holding.")
     parser.add_argument(
         "--reopen",
         action="store_true",
@@ -75,35 +77,33 @@ def main() -> int:
     )
     args = parser.parse_args()
     workspace_root = Path(args.workspace_root).expanduser().resolve()
-    if args.project_dir:
-        project_dir = Path(args.project_dir).expanduser().resolve()
-    elif args.outcome == "pass" and not args.reopen:
-        project_dir = workspace_root / "项目" / "归档" / args.project_name
-    else:
-        project_dir = workspace_root / "项目" / args.project_name
-
-    if args.outcome == "invested":
-        decision = "invested"
-        process_stage = "monitoring"
-        judgment = "已投；历史项目复盘中"
-    elif args.outcome == "pass" and not args.reopen:
-        decision = "pass"
-        process_stage = "archived"
-        judgment = "不投 / pass；历史项目复盘"
+    archive_root = workspace_root / "项目" / "归档"
+    project_dir = Path(args.project_dir).expanduser().resolve() if args.project_dir else None
+    confirmed_pass = args.outcome == "pass" and not args.reopen
+    status = args.project_status
+    if status is None:
+        archive = confirmed_pass or (project_dir and project_dir.parent == archive_root)
+        status = "archived" if archive else "reviewing"
+    if args.reopen and status != "reviewing":
+        parser.error("--reopen requires a project under current review")
+    if status == "portfolio":
+        decision, process_stage, judgment = "invested", "monitoring", "已投，进行投后复盘"
+    elif status == "archived":
+        decision = {"pass": "pass", "invested": "invested", "unknown": "pause"}[args.outcome]
+        process_stage, judgment = "archived", "已归档，进行历史复盘"
+    elif args.outcome == "invested":
+        decision, process_stage, judgment = "continue", "screening", "历史已投，当前管理情况待复核"
     elif args.outcome == "pass":
-        decision = "observe"
-        process_stage = "screening"
-        judgment = "历史曾 pass；现重新评估"
+        decision, process_stage, judgment = "continue", "screening", "历史曾 pass，现重新评估"
     else:
-        decision = "observe"
-        process_stage = "screening"
-        judgment = "历史项目；待复盘"
+        decision, process_stage, judgment = "continue", "screening", "历史项目，待复盘"
 
     return initialize_project(
         [
             "--workspace-root", str(workspace_root),
             "--project-name", args.project_name,
-            "--project-dir", str(project_dir),
+            *(["--project-dir", str(project_dir)] if project_dir else []),
+            "--project-status", status,
             "--sector", args.sector,
             "--intake-mode", "historical_review",
             "--historical-outcome", args.outcome,

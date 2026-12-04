@@ -15,7 +15,7 @@ One company owns one running judgment/todo and one structured state. Update them
 - Invested company, fund or transaction: inherit the current business view and work on the requested operating/transaction question. Keep detailed holdings, budgets and clauses in their existing papers.
 - Non-project expert interview, podcast or thematic source: use `ai-work-hub-memory-graph`; no company folder or project title.
 - Explicit formal deep research: use `ai-work-hub-deep-research`; its report is not a second running judgment.
-- Confirmed pass: update the final view and reopening signals, then move the whole folder under `项目/归档/`. Do not archive solely on the agent's recommendation.
+- Use the existing `project_status` to group opportunities under review (`reviewing`), current holdings or ongoing post-investment responsibilities (`portfolio`), and closed projects (`archived`). Archive after the owner confirms a project-level pass or closure, or a full exit ends management. Record the final view and reopening signals, move the project under `项目/归档/`, and update links and state together. A decision about a particular round belongs in the running judgment.
 
 Confirm an unknown workspace path on first use. Reuse known paths and project aliases later. For **new-project setup only**, read [project-setup.md](references/project-setup.md): layout, initializer and one-time `Project <项目名>` naming. Naming uses dedicated tooling → official App Server → readback. Do not check titles again on subsequent updates.
 
@@ -53,7 +53,7 @@ Use stage-appropriate language:
 
 - `投`: evidence and price support an active investment decision.
 - `继续推进`: worth the next diligence step; not a capital commitment. Ordinary early-stage unknowns do not by themselves require `暂缓`.
-- `暂缓`: do not advance until named, material signals arrive.
+- `暂缓` (`pause`): wait for a named material signal. Use this same recommendation for observation.
 - `不投`: evidence, price, fit or priority does not justify further work.
 
 Participation clarifies, rather than duplicates, the recommendation: `领投` normally implies a standard/concentrated position; `跟投` may be standard/small; `小额 option` describes a small exposure with meaningful upside and unresolved proof, not a synonym for follow-on or staged funding. Do not add investment-purpose or funding-cadence dimensions.

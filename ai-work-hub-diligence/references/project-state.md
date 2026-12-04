@@ -53,7 +53,7 @@ Required shape:
   "review_status": "not_applicable",
   "historical_decision_date": "",
   "review_as_of": "",
-  "project_status": "active",
+  "project_status": "reviewing",
   "process_stage": "diligence",
   "investment_decision": "continue",
   "recommended_play": "tbd",
@@ -80,13 +80,23 @@ Enums:
 - `intake_mode`: `live`, `historical_review`
 - `historical_outcome`: `not_applicable`, `invested`, `pass`, `unknown`
 - `review_status`: `not_applicable`, `pending`, `in_progress`, `reviewed`, `refresh_due`
-- `project_status`: `active`, `archived`
+- `project_status`: `reviewing`, `portfolio`, `archived`
 - `process_stage`: `screening`, `diligence`, `ic`, `closing`, `monitoring`, `archived`
-- `investment_decision`: `invest`, `continue`, `pause`, `pass`, `observe`, `invested`
+- `investment_decision`: `invest`, `continue`, `pause`, `pass`, `invested`. Older states can contain `observe`. Use `pause` for a wait or observation in new judgments.
 - `recommended_play`: `lead`, `co_lead`, `follow`, `small_option`, `none`, `tbd`
 - `position_size`: `standard`, `small`, `symbolic`, `tbd`
 - `price_view`: `cheap`, `reasonable`, `expensive`, `unacceptable`, `unknown`
 - `confidence`: `low`, `medium`, `high`
+
+Each project has one current library status in `project_status`.
+
+| Status | When to use it |
+| --- | --- |
+| `reviewing` | An opportunity under consideration, including screening, waiting for a milestone, diligence, or a first investment awaiting completion. |
+| `portfolio` | A current holding or ongoing post-investment responsibility. Follow-on decisions, including declining another round, leave this status in place. |
+| `archived` | The owner has confirmed a project-level pass or closure, or a position has fully exited and management has ended. Keep the project under `项目/归档/` and set `process_stage` to `archived`. |
+
+A new opportunity starts with `reviewing`, `screening` and `continue` (待初筛). A recommendation to invest is recorded as `invest`. Stage describes the work underway. The recommendation and its rationale can change while the library status stays the same. Reopen an archived project by updating its location, paths and status together. Confirm current holdings or management when upgrading a legacy `active` record; older investment outcomes can include exited positions. Validation still accepts `active` for existing data.
 
 Do not mix decision, role, sizing, and price into one enum. Keep
 `judgment_display` as the readable combined conclusion.

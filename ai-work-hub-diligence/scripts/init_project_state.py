@@ -8,28 +8,15 @@ import json
 from datetime import date
 from pathlib import Path
 
+from validate_project import ENUMS
 
-ENUMS = {
-    "intake_mode": {"live", "historical_review"},
-    "historical_outcome": {"not_applicable", "invested", "pass", "unknown"},
-    "review_status": {
-        "not_applicable", "pending", "in_progress", "reviewed", "refresh_due"
-    },
-    "project_status": {"active", "archived"},
-    "process_stage": {
-        "screening", "diligence", "ic", "closing", "monitoring", "archived"
-    },
-    "investment_decision": {
-        "invest", "continue", "pause", "pass", "observe", "invested"
-    },
-    "recommended_play": {
-        "lead", "co_lead", "follow", "small_option", "none", "tbd"
-    },
-    "position_size": {"standard", "small", "symbolic", "tbd"},
-    "price_view": {
-        "cheap", "reasonable", "expensive", "unacceptable", "unknown"
-    },
-    "confidence": {"low", "medium", "high"},
+
+JUDGMENT_LABELS = {
+    "invest": "建议投资",
+    "continue": "继续推进",
+    "pause": "暂缓",
+    "pass": "不投",
+    "invested": "已投",
 }
 
 
@@ -79,28 +66,32 @@ def main(argv: list[str] | None = None, judgment_text: str | None = None) -> int
     parser.add_argument("--review-status", default="not_applicable")
     parser.add_argument("--historical-decision-date", default="")
     parser.add_argument("--review-as-of", default="")
-    parser.add_argument("--decision", default="observe")
+    parser.add_argument("--decision", choices=[*JUDGMENT_LABELS, "observe"])
     parser.add_argument("--play", default="tbd")
     parser.add_argument("--position-size", default="tbd")
     parser.add_argument("--price-view", default="unknown")
-    parser.add_argument("--process-stage", default="screening")
+    parser.add_argument("--process-stage")
     parser.add_argument("--confidence", default="medium")
-    parser.add_argument("--judgment-display", default="观察")
+    parser.add_argument("--judgment-display")
     parser.add_argument(
         "--project-status",
-        choices=["active", "archived"],
-        help="Defaults from whether --project-dir is under 项目/归档/.",
+        choices=["reviewing", "portfolio", "archived", "active"],
+        help="New projects default to reviewing. Use portfolio for a current holding.",
     )
     args = parser.parse_args(argv)
     if "/" in args.project_name or "\\" in args.project_name:
         parser.error("project-name cannot contain path separators; use aliases")
+    portfolio = args.project_status == "portfolio"
+    decision = args.decision or ("invested" if portfolio else "continue")
+    if decision == "observe":
+        decision = "pause"
+    judgment = JUDGMENT_LABELS[decision] if args.decision or portfolio else "待初筛"
     values = {
         "intake_mode": args.intake_mode,
         "historical_outcome": args.historical_outcome,
         "review_status": args.review_status,
-        "project_status": "active",
-        "process_stage": args.process_stage,
-        "investment_decision": args.decision,
+        "process_stage": args.process_stage or ("monitoring" if portfolio else "screening"),
+        "investment_decision": decision,
         "recommended_play": args.play,
         "position_size": args.position_size,
         "price_view": args.price_view,
@@ -111,22 +102,24 @@ def main(argv: list[str] | None = None, judgment_text: str | None = None) -> int
             parser.error(f"invalid {key}: {value}")
 
     workspace_root = Path(args.workspace_root).expanduser().resolve()
-    project_dir = (
-        Path(args.project_dir).expanduser().resolve()
-        if args.project_dir
-        else workspace_root / "项目" / args.project_name
-    )
     projects_root = workspace_root / "项目"
+    archive_root = projects_root / "归档"
+    parent = archive_root if args.project_status == "archived" else projects_root
+    project_dir = Path(args.project_dir).expanduser().resolve() if args.project_dir else parent / args.project_name
+    in_archive = project_dir.parent == archive_root
+    values["project_status"] = args.project_status or ("archived" if in_archive else "reviewing")
+    if in_archive != (values["project_status"] == "archived"):
+        parser.error("archived status and the project location under 项目/归档 must agree")
+    if values["project_status"] == "archived":
+        values["process_stage"] = "archived"
+        if not args.decision:
+            values["investment_decision"] = "pause"
+            judgment = "已归档"
+    elif values["process_stage"] == "archived":
+        parser.error("open project cannot use process_stage=archived")
     for location in (projects_root / args.project_name, projects_root / "归档" / args.project_name):
         if location.resolve() != project_dir.resolve() and location.is_dir():
             parser.error(f"existing project directory at {location}; reuse its judgment and state")
-    inferred_archived = "归档" in project_dir.parts
-    values["project_status"] = (
-        args.project_status
-        or ("archived" if inferred_archived else "active")
-    )
-    if values["project_status"] == "archived":
-        values["process_stage"] = "archived"
     for name in ("原始资料", "解析文本", "输出文档"):
         (project_dir / name).mkdir(parents=True, exist_ok=True)
     state_path = project_dir / "输出文档" / f"{args.project_name}_项目状态.json"
@@ -164,7 +157,7 @@ def main(argv: list[str] | None = None, judgment_text: str | None = None) -> int
         **values,
         "historical_decision_date": args.historical_decision_date,
         "review_as_of": args.review_as_of,
-        "judgment_display": args.judgment_display,
+        "judgment_display": args.judgment_display or judgment,
         "stage": "",
         "valuation": "",
         "summary": "",
