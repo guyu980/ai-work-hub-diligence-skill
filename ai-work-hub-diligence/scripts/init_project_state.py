@@ -28,23 +28,25 @@ JUDGMENT_TEMPLATE = """# {name} 项目判断与 todo
 
 待阅读首批材料后填写。
 
-## 项目核心逻辑
-
-## 关键事实与经营情况
-
-<!-- 重要指标就地标明期间、单位、实际/预测和来源，不按来源层级重复叙述。 -->
-
-## 团队技术背景与可信度
-
-## 估值与融资
-
-## 主要风险与待核验
-
-## Memory Graph 联想
+<!-- 给出现在的选择、最重要的公司事实、什么新情况会改判断。 -->
 
 ## 当前核心 todo
 
+<!-- 只写有用的下一步。已回答的问题移到对应结论，保留答案来源。 -->
+
+## 项目核心逻辑
+
+<!-- 按投资主张重命名下级标题。用本案最有解释力的买方选择、产品取舍或经营结果展开。 -->
+<!-- 早期讲团队为何能做成，已有业务讲增长和成本，投后优先核对旧假设与实绩。
+在相关论点旁写能改变选择的风险、可比案例的适用条件及原文。数字附期间、单位、实际或预测。 -->
+
+## 估值与融资
+
+<!-- 区分公司报价和我们的交易判断。详细测算链接到原模型。 -->
+
 ## 判断变化记录
+
+<!-- 记录有意义的变化，保留旧依据与后续结果。 -->
 """
 
 
@@ -117,6 +119,8 @@ def main(argv: list[str] | None = None, judgment_text: str | None = None) -> int
             judgment = "已归档"
     elif values["process_stage"] == "archived":
         parser.error("open project cannot use process_stage=archived")
+    elif values["project_status"] == "reviewing" and values["process_stage"] == "monitoring":
+        parser.error("reviewing requires screening, diligence, ic or closing; keep a paused opportunity at its last stage")
     for location in (projects_root / args.project_name, projects_root / "归档" / args.project_name):
         if location.resolve() != project_dir.resolve() and location.is_dir():
             parser.error(f"existing project directory at {location}; reuse its judgment and state")

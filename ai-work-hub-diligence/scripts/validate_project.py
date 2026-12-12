@@ -179,6 +179,8 @@ def validate(project_dir: Path, workspace_root: Path | None = None) -> list[str]
         errors.append("archived project must use process_stage=archived")
     if state.get("project_status") in ("reviewing", "portfolio", "active") and state.get("process_stage") == "archived":
         errors.append("open project cannot use process_stage=archived")
+    if state.get("project_status") == "reviewing" and state.get("process_stage") == "monitoring":
+        errors.append("reviewing requires screening, diligence, ic or closing; keep a paused opportunity at its last stage")
 
     if state.get("intake_mode") == "historical_review":
         if state.get("historical_outcome") == "not_applicable":
@@ -216,10 +218,10 @@ def validate(project_dir: Path, workspace_root: Path | None = None) -> list[str]
     if workspace_root and isinstance(state.get("source_refs"), list):
         for source_ref in state["source_refs"]:
             value = str(source_ref).strip()
-            if not value.startswith("项目/"):
+            if not value.startswith(("项目/", "基金/", "行业研究/", "知识来源/", "Memory Graph/", "自动化归档/")):
                 continue
             source_path = (workspace_root / value).resolve()
-            if not source_path.exists():
+            if not source_path.is_relative_to(workspace_root) or not source_path.exists():
                 errors.append(f"source_ref does not exist: {value}")
 
     return errors

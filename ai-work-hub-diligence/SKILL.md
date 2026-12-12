@@ -13,6 +13,7 @@ One company owns one running judgment/todo and one structured state. Update them
 - Follow-up datapack/interview: compare with the existing view and update the same files.
 - Interview preparation/minutes: produce the requested dated deliverable; do not invent a new investment review.
 - Invested company, fund or transaction: inherit the current business view and work on the requested operating/transaction question. Keep detailed holdings, budgets and clauses in their existing papers.
+- Keep a reviewed opportunity at the latest stage actually reached when pausing it. Use screening for an initial discussion and diligence once a specific investigation is agreed. Reserve monitoring for holdings. A draft memo alone does not advance the stage.
 - Non-project expert interview, podcast or thematic source: use `ai-work-hub-memory-graph`; no company folder or project title.
 - Explicit formal deep research: use `ai-work-hub-deep-research`; its report is not a second running judgment.
 - Use the existing `project_status` to group opportunities under review (`reviewing`), current holdings or ongoing post-investment responsibilities (`portfolio`), and closed projects (`archived`). Archive after the owner confirms a project-level pass or closure, or a full exit ends management. Record the final view and reopening signals, move the project under `项目/归档/`, and update links and state together. A decision about a particular round belongs in the running judgment.
@@ -30,6 +31,18 @@ Confirm an unknown workspace path on first use. Reuse known paths and project al
 7. Reply with the current view, what changed and the few useful next actions. No useful action or no material Graph delta is a valid result.
 
 Do not repeat background searches, initialization, full-workspace audits or every reference on each turn.
+
+## Shape The Answer Around A Choice
+
+Start with the action and the most informative company fact. A returning reader should see the next useful step close to the top. Let the stage change the argument. Use the following as alternatives.
+
+| When the choice is | Lead with | Develop in depth |
+| --- | --- | --- |
+| Spend time on an early team | Why a customer might change a current habit and what these founders chose to do differently | A trade-off the team made, the closest substitute, and the first task a buyer would pay to improve |
+| Continue diligence or set a price | Which buyer decision or cost assumption supports the price | Follow the same job through selection, delivery, repeat purchase and contribution. Show where the recommendation changes. |
+| Add capital, hold or exit | What the last decision expected, what happened and what the incremental capital can earn | Reconcile the same cohort, time window and denominator. Isolate the one assumption the next operating update can settle. |
+
+Give a risk space beside the choice it changes. Replace generic qualifications with the observed fact, its effect on the business and what you would do. Keep interview chronology and calculations in their own documents. Remove unused headings. When a committee report is requested, give the author the decision, the crux, the strongest direct evidence and the current model. The report can use its own order. Preserve the decision-time edition when a later answer arrives.
 
 ## Analytical Scale
 
@@ -85,5 +98,7 @@ For question deliverables, rehearse the main questions as a conversation: can th
 ```bash
 python3 <skill_dir>/scripts/validate_project.py --workspace-root "<root>" --project-dir "<project_dir>"
 ```
+
+If a judgment, linked interview or other referenced file changed after Graph sync, reconcile the affected claim, sync again and rebuild the index once. With the companion Graph installed, run its sync_project.py with the same workspace and state plus --check for a final read-only comparison of the fingerprint and card header. Use the original question or decision to review the prose.
 
 Full-workspace audit and migration are maintenance operations, not routine diligence. Private materials and generated knowledge never belong in this public repository.

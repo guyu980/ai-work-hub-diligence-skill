@@ -84,6 +84,28 @@ class ProjectContinuityTests(unittest.TestCase):
                 state_path.write_text(json.dumps(state))
                 self.assertIn("open project", self.run_cli("validate_project.py", "--project-dir", str(self.active)).stdout)
 
+    def test_pause_keeps_review_stage_and_local_references_must_resolve(self):
+        args = ("init_project_state.py", "--project-name", "Example", "--sector", "Sample",
+                "--decision", "pause")
+        invalid = self.run_cli(*args, "--process-stage", "monitoring")
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertFalse(self.active.exists())
+        self.assertEqual(self.run_cli(*args, "--process-stage", "diligence").returncode, 0)
+        path = self.active / "输出文档/Example_项目状态.json"
+        state = json.loads(path.read_text())
+        check = ("validate_project.py", "--project-dir", str(self.active))
+        for folder in ("基金", "知识来源", "行业研究", "Memory Graph", "自动化归档"):
+            state["source_refs"] = [folder + "/reference.md", "https://example.org/article"]
+            path.write_text(json.dumps(state))
+            self.assertIn("source_ref does not exist", self.run_cli(*check).stdout)
+            source = self.root / folder / "reference.md"
+            source.parent.mkdir()
+            source.write_text("Reference")
+            self.assertEqual(self.run_cli(*check).returncode, 0)
+        state["process_stage"] = "monitoring"
+        path.write_text(json.dumps(state))
+        self.assertIn("reviewing requires", self.run_cli(*check).stdout)
+
     def test_conflicting_archive_location_is_rejected_before_creating_files(self):
         result = self.run_cli("init_project_state.py", "--project-name", "Example", "--sector", "Sample",
                               "--project-dir", str(self.archived), "--project-status", "portfolio")
