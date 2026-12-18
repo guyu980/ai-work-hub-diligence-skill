@@ -30,7 +30,7 @@ Decide what would be enough for the present stage. A coherent account of who did
 
 **Written company or FA clarification.** Ask for the exact missing distinction or number, with period/unit when relevant, and accept an existing slide or explanation if it answers the question. A small set of related factual fields can belong together in writing. Avoid sending interview branches, private investment judgments or questions the intermediary cannot reasonably answer; ask them to route a specific issue to the relevant person. Drafting a list does not authorize sending it.
 
-**Review before delivery.** Read the main questions aloud and try plausible answers. If a polished generic answer could satisfy the wording while leaving the key uncertainty untouched, make the question more specific. If a complete answer to its first clause leaves several unrelated tasks, simplify it. Check that known answers have changed this round's questions and that a useful answer can lead to a next step or closure. Review meaning and usability, not a required count or scorecard.
+**Review before delivery.** Read the main questions aloud and try plausible answers. If a polished generality would suffice, ask about a specific decision. If both the investment case and its strongest alternative predict the same encouraging answers, replace a lower-value question with one about a choice where the explanations diverge. If a complete answer to the first clause leaves several unrelated tasks, simplify it. Check that known answers have changed this round's questions and that a useful answer can lead to a next step or closure.
 
 ## Worked Contrasts
 
@@ -69,6 +69,14 @@ If a relevant case exists, follow the actual reason. A budget freeze leads to as
 **Next question:** “这次续约时，客户最想改掉原来方案里的哪一点？”
 
 If nothing changed, ask what made keeping the existing arrangement worthwhile. The purpose is to learn what the customer values and what almost prevented renewal, not to re-collect the fact that renewal happened. Attribute the answer to the company unless heard from the customer.
+
+### When The Next Buyer Has Different Options
+
+Independent hotels renew a translation add-on for guest messages. The forecast depends on hotel groups. Their booking software already includes translation. More renewals at independent hotels would fit both strong demand across the market and demand limited to hotels without that feature.
+
+**Start with an actual discussion, if one took place.** “最近谈的那家连锁酒店，现在怎么处理外语消息？”
+
+If the group uses built-in translation, ask “哪些消息还需要员工另外处理？” If it only wants help with complaints, ask whether it set aside a budget for that service. Estimate revenue from the narrower scope separately. If the team has only spoken to independent hotels, keep group adoption as a separate assumption until there is a relevant buyer decision.
 
 ### A Written Clarification Can Be Simpler
 
