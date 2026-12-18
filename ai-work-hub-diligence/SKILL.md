@@ -42,6 +42,10 @@ Start with the action and the most informative company fact. A returning reader 
 | Continue diligence or set a price | Which buyer decision or cost assumption supports the price | Follow the same job through selection, delivery, repeat purchase and contribution. Show where the recommendation changes. |
 | Add capital, hold or exit | What the last decision expected, what happened and what the incremental capital can earn | Reconcile the same cohort, time window and denominator. Isolate the one assumption the next operating update can settle. |
 
+**Start with the outcome the customer wants.** What would they do without this company? Consider keeping the current routine, using a bundled feature or changing the process so the step disappears. In an unfamiliar market, when the answer could change the initial decision, check a real product or a buyer's account before the first interview. Compare what each option delivers under the same constraints. Use expert time for the trade-offs and exceptions the available sources leave open.
+
+**Test the move from today's sale to the one that matters for growth.** When the buyer, use case, scope or price changes, revisit why the first customer bought. Compare buyer testimony, technical limits and the forecast together. Even if the technology works, which advantage survives, what will the next buyer pay for, and who keeps that revenue? A new use may have value on different grounds. Carry the difference into the relevant estimate or lead question.
+
 Give a risk space beside the choice it changes. Replace generic qualifications with the observed fact, its effect on the business and what you would do. Keep interview chronology and calculations in their own documents. Remove unused headings. When a committee report is requested, give the author the decision, the crux, the strongest direct evidence and the current model. The report can use its own order. Preserve the decision-time edition when a later answer arrives.
 
 ## Analytical Scale
@@ -90,6 +94,8 @@ After finalizing the project state, `sync_project.py --skip-rebuild` refreshes t
 Reusable changes belong in the relevant existing sector/theme/valuation object; repetitive news that only restates a known concern stays in the source/report. Rewrite the current synthesis when an assumption changes. Higher-level pages link the authoritative company decision instead of keeping another live price/participation copy. Public news and maintenance never silently change formal investment decisions.
 
 ## Acceptance
+
+Before recommending more work, assume every proposed check comes back favorably. Could the assumption driving the decision still fail for a reason none of those checks addresses? If so, prioritize the observation that would distinguish the two outcomes or explain how the remaining uncertainty affects the choice today.
 
 Check the actual new source coverage, consistency of judgment/state/date, any dated deliverable and the affected links/Graph reasoning. For a material follow-up, read the affected passage and next question from the project entry as a returning reader. Can they find the latest answer, its source and what would still change the action? Formatting or rereading alone does not advance the content-as-of date. State exact limitations; do not treat a plan, sync hash or successful tool call as verified analysis.
 
