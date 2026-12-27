@@ -93,6 +93,13 @@ def main() -> int:
                 if name in state_paths:
                     errors.append(f"duplicate project state for {name}: {state_paths[name]} and {states[0]}")
                 state_paths[name] = states[0]
+                refs = state.get("source_refs")
+                if isinstance(refs, list) and refs and all(
+                    ref == state.get("running_judgment_path") or ref == states[0].relative_to(workspace_root).as_posix()
+                    for ref in refs
+                ):
+                    warnings.append(f"{relative}: only the project's own judgment or state is cited. "
+                                    "Check for an original source or record the evidence gap.")
             except json.JSONDecodeError:
                 pass
 

@@ -77,11 +77,9 @@ Participation clarifies, rather than duplicates, the recommendation: `领投` no
 
 ## Questions And Interviews
 
-When preparing preliminary questions, interview guides or written follow-ups, read [interview-questions.md](references/interview-questions.md). Begin with what the existing material already answers and the remaining uncertainty that could change the next action. Turn that uncertainty into a question this recipient can answer from a concrete experience, decision or comparison. A useful question gives one clear opportunity to answer; an internal list of risks is not a spoken question.
+For questions or interviews, read [interview-questions.md](references/interview-questions.md). Use the nearest answer, its speaker and its date to frame the next conversation. For technical founders, follow a concrete technical choice into the founder's view of the industry, its effect on the customer's work and what the company can charge for. Let a specific answer shorten or redirect the conversation. Fit the conversation to the time available.
 
-For conversations, write main questions that can be read aloud, use conditional follow-ups where answers lead to different implications, and leave time to listen. Advance from known answers rather than asking for the same background again. For written company/FA requests, make the needed clarification explicit and easy to answer from existing material. Keep analyst rationale separate from recipient-facing wording; neither a fixed question count nor a mandatory field/branch for every question improves quality.
-
-Cleaned minutes reconstruct clear questions and answers from the original, preserve speakers when known, remove filler without changing meaning, and disclose unrecoverable portions. Use the purpose-based folders in the setup reference.
+Separate the interviewer's working notes from any text for the company or intermediary. After the meeting, reconstruct substantial questions, answers, the investor's own replies and named colleagues' views from the original. Preserve a consequential disagreement and its implications. Mark a recording gap at the point it affects. Close answered items in the running judgment. Keep the dated guide as preparation.
 
 ## Memory Linkage
 
