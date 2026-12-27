@@ -32,6 +32,21 @@ Decide what would be enough for the present stage. A coherent account of who did
 
 **Review before delivery.** Read the main questions aloud and try plausible answers. If a polished generality would suffice, ask about a specific decision. If both the investment case and its strongest alternative predict the same encouraging answers, replace a lower-value question with one about a choice where the explanations diverge. If a complete answer to the first clause leaves several unrelated tasks, simplify it. Check that known answers have changed this round's questions and that a useful answer can lead to a next step or closure.
 
+## Carry Prior Answers Through A Conversation
+
+When a project already has material, use the workspace retrieval tools to trace a buyer, task, or assumption to the original. For local Markdown or text, this optional read-only helper groups earlier guides, minutes, original transcripts, and the running view separately. Use a focus before drafting, or compare a saved guide with previous material.
+
+```bash
+python3 <skill_dir>/scripts/revisit_questions.py --project-dir "<project>" --focus "<task or decision>"
+python3 <skill_dir>/scripts/revisit_questions.py --project-dir "<project>" --guide "<guide.md>"
+```
+
+Read the passage in context. Check who spoke and whether the following line answers the same question. A previous guide tells you what someone prepared. Use the recorded answer to decide what remains open. Recover unsupported formats from the original using the workspace tools. The helper leaves the guide and decision untouched.
+
+**Example conversation.** Start with a real decision a technical founder reversed. “上次你们说后来放弃了端侧识别。是哪一次现场经历让你决定换路线？” If the founder describes an accuracy problem, ask which failure mattered to the operator. If the trade-off was cost, ask who was absorbing it. Then connect it to the founder's view of the industry. “如果明年通用模型能把这类错误都消掉，客户还会把哪一段工作交给你？你会把研发人手调到哪里？” Follow that choice to a specific buyer and the work that still needs doing. Leave room to explore an unexpected answer. In a short meeting, drop the reserve topics first.
+
+For a follow-up, replace answered background with the remaining discrepancy. If the founder described an order and the buyer described a pilot, ask what the buyer accepted, which quantity that acceptance covered, and what would need to change for the next deployment. Keep the distinction attached to this buyer when updating the project.
+
 ## Worked Contrasts
 
 These are teaching examples, not reusable question templates. The company, events and amounts are invented.
