@@ -18,6 +18,13 @@ EXCLUDE = {"工作区", "历史版本", "备份", "旧版", "backup", "credentia
 URL = re.compile(r"(?:https?|file)://\S+", re.I)
 SENSITIVE = re.compile(r"(?i)密码|凭据|口令|password|private key|secret|(?:access|refresh)[_-]token|api[_-]key")
 LINK = re.compile(r"\[([^\]]*)\]\((?:<[^>]+>|[^)]+)\)")
+NOTE = re.compile(r"导读|逐页(?:中文|英文|双语|中英)?(?:解读|翻译|对照)|"
+                  r"(?<![a-z])(?:reading[ _-]notes?|page[ _-]commentary)(?![a-z])", re.I)
+QUESTIONS = re.compile(r"提纲|问题清单|访谈问题|(?<![a-z])(?:interview[ _-]guide|questions?)(?![a-z])", re.I)
+MENTION = re.compile(r"<mention-user\b[^<>]{0,500}/\s*>", re.I)
+USER_ID = re.compile(r"""(<cite\b[^<>]{0,512}?)\s+user-id=["'][^"'<>]*["']""", re.I)
+GRAY = re.compile(r"""<text\s+color=["']gray["']\s*>[^<>]{0,96}</text>""", re.I)
+CLOCK = re.compile(r"""<text\s+color=["']gray["']\s*>\d{1,3}:[0-5]\d:[0-5]\d</text>$""", re.I)
 GENERIC = set("我们 你们 如何 为什么 什么 哪些 到底 想问 谁来 公司 当前 有没有 可以 这个 一个 哪个 需要 "
               "他们 上次 当时 以后 之前 如果 现在 怎么 情况 多少 的是 了吗 后续 这次 能否 还是 是否 "
               "团队 第一 一步 一起 一家 自己 具体 有时 已经 没有 当时 这个 这样 做的 这件 起来 "
@@ -26,6 +33,7 @@ GENERIC = set("我们 你们 如何 为什么 什么 哪些 到底 想问 谁来
 
 
 def clean(line: str) -> str:
+    line = USER_ID.sub(r"\1", MENTION.sub("〔未具名〕", line))
     stripped = URL.sub("", LINK.sub(r"\1", line))
     return " ".join(stripped.replace("*", "").strip(" -|").split())
 
@@ -122,14 +130,31 @@ def documents(project: Path):
                 continue
             if kind == "transcript" and (not ORIGINAL.search(path.stem) or "智能纪要" in path.stem):
                 continue
+            # Keep reading notes separate even when they contain rhetorical questions.
+            if kind == "guide" and NOTE.search(path.stem) and not QUESTIONS.search(path.stem):
+                continue
             yield path, kind
     for path in (project / "输出文档").glob("*_项目判断与todo.md"):
         if safe(project, path):
             yield path, "judgment"
 
 
-def visible(path: Path):
+def turn_header(line: str) -> bool:
+    """Recognize standalone marked-up speaker and time rows. Keep quoted prose intact."""
+    if len(line) > 700 or not line.startswith("<"):
+        return False
+    end = CLOCK.search(line)
+    if not end or re.search(r"[?？。！!]", line):
+        return False
+    tags = line[:end.start()].strip()
+    return bool(tags) and not GRAY.sub("", MENTION.sub("", tags)).strip()
+
+
+def passages(path: Path):
+    """Report whether a visible passage is contiguous with the previous one."""
     fence = ""
+    last = None
+    header = False
     with path.open(encoding="utf-8-sig", errors="replace") as stream:
         for number, raw in enumerate(stream, 1):
             line = raw.strip()
@@ -139,11 +164,29 @@ def visible(path: Path):
                     fence = marker[1]
                 elif marker[1].startswith(fence):
                     fence = ""
+                last = None
                 continue
-            if not line or fence or line.startswith(("<!--", ">")) or SENSITIVE.search(line):
+            if not line:
                 continue
-            if body := clean(line):
-                yield number, body
+            if fence or line.startswith(("<!--", ">")) or SENSITIVE.search(line):
+                last = None
+                continue
+            if turn_header(line):
+                if header:
+                    last = None
+                header = True
+                continue
+            body = clean(line)
+            if body:
+                adjacent = last is not None and number - last <= (4 if header else 3)
+                yield number, body, adjacent
+            last = number if body else None
+            header = False
+
+
+def visible(path: Path):
+    for number, body, _ in passages(path):
+        yield number, body
 
 
 def check(project: Path, guide: Path | None = None, focus=(), limit: int = 2) -> dict:
@@ -174,11 +217,11 @@ def check(project: Path, guide: Path | None = None, focus=(), limit: int = 2) ->
         rel = path.relative_to(project)
         dated = stamp(rel)
         try:
-            rows = list(visible(path))
+            rows = list(passages(path))
         except OSError:
             skipped.append(rel.as_posix())
             continue
-        for i, (line, body) in enumerate(rows):
+        for i, (line, body, _) in enumerate(rows):
             seen = set()
             for offset, fragment in windows(body):
                 words = tokens(fragment) & vocabulary
@@ -192,8 +235,8 @@ def check(project: Path, guide: Path | None = None, focus=(), limit: int = 2) ->
                     row["timing"] = ("later" if dated > guide_date else
                                      "earlier" if dated < guide_date else "same_day")
                 if kind in {"minutes", "transcript"} and re.search("[?？]", fragment) and i + 1 < len(rows):
-                    after, context = rows[i + 1]
-                    if after <= line + 3 and not context.startswith("#") and offset + len(fragment) == len(body):
+                    after, context, adjacent = rows[i + 1]
+                    if adjacent and not context.startswith("#") and offset + len(fragment) == len(body):
                         row["following"] = {"line": after, "excerpt": context[:320]}
                 seen.update(words)
                 prior.append((words, row))
