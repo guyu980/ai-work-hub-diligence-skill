@@ -30,15 +30,66 @@ def clean(line: str) -> str:
     return " ".join(stripped.replace("*", "").strip(" -|").split())
 
 
+DISCOURSE = re.compile(
+    r"上次|刚开始|一开始|有可能|可能|如果|这种|这样|那个|这个|哪些|哪个|怎么|什么|后来|有时|时候|"
+    r"最后|下一步|接下来|先说|提到|对方|具体|团队|能否|开始|完成|发现|之前|以后|现在|问题|"
+    r"愿意|留下来|第一次|时间点|反而|实际情况|例子|自己|最近一次|一段|一组|同样|不同|一起|一个|"
+    r"我想|给到|一块|觉得|方便|透露|地方|在哪|大概|比较|明白|然后|后面|前面|其实|一次|之后|"
+    r"事情|东西|应该|只能|比如|特别|回到|一点|理解|下个|这笔|刚才|经常|以前|主要|出现|回来"
+)
+FILLER = set("would will when your what which where their then with from this before please".split())
+BROAD = set("客户 数据 时间 阶段 第一 系统 结果 需求 方案 工作 模型 环境 平台 个人 年份 一周 明年 今年 "
+            "处理 直接 讨论 比较 第二 真正 第三 事情 领域 内容 公司 想法 实际 目前 里面 其他 一样 解决 它还 之前 bp fa "
+            "customer data time system work result model platform year".split())
+# Equivalent single-digit spoken / written amounts. Never convert currencies or approximate a number.
+AMOUNT = re.compile(r"(?<![0-9.,零一二两三四五六七八九十百千万亿])"
+                    r"([一二两三四五六七八九]|[0-9]+(?:\.[0-9]+)?)\s*个?\s*(亿|万)(?![亿万])")
+DIGIT = str.maketrans("一二两三四五六七八九", "1223456789")
+
+
 def tokens(text: str) -> set[str]:
-    terms = set()
-    for word in re.findall(r"[a-z][a-z0-9_.-]*|\d+(?:\.\d+)?|[\u3400-\u9fff]+",
-                           unicodedata.normalize("NFKC", text).casefold()):
+    text = unicodedata.normalize("NFKC", text).casefold()
+    text = re.sub(r"(?<!\d)(?:\d{1,2}:)?\d{1,2}:\d{2}(?!\d)", " ", text)
+    terms = {"@" + n.translate(DIGIT) + unit for n, unit in AMOUNT.findall(text)}
+    text = DISCOURSE.sub(" ", text)
+    for word in re.findall(r"[a-z][a-z0-9_.-]*|\d+(?:\.\d+)?|[\u3400-\u9fff]+", text):
         if re.match(r"[\u3400-\u9fff]", word):
             terms.update(word[n:n + 2] for n in range(len(word) - 1))
         elif len(word) >= 2:
-            terms.add(word)
-    return {w for w in terms - GENERIC if not (len(w) == 2 and set(w) & set("的吗了着和要是去你们有我也就"))}
+            terms.add(word.rstrip(".-"))
+    return {w for w in terms - GENERIC - FILLER if len(w) > 1
+            and not (len(w) == 2 and set(w) & set("的吗了着和要是去你们有我也就"))}
+
+
+def windows(body: str):
+    """Keep all matching evidence in the returned excerpt, including the end of long turns."""
+    for start in range(0, len(body), 180):
+        # Avoid inventing a new amount token by cutting a number at the window edge.
+        end = start + 300
+        numbers = "0123456789.,零一二两三四五六七八九十百千万亿"
+        if start and body[start - 1] in numbers:
+            while start < end and start < len(body) and body[start] in numbers:
+                start += 1
+        if end < len(body) and body[end] in "万亿":
+            while end > start and body[end - 1] in "万亿":
+                end -= 1
+        yield start, body[start:end]
+        if end >= len(body):
+            break
+
+
+def score(wanted: set[str], shared: set[str], weights: dict, support: Counter):
+    if not shared or all(w.isdecimal() for w in shared):
+        return 0
+    distinct = shared - BROAD
+    anchors = {w for w in distinct if not w.isdecimal()}
+    if len(wanted) > 1 and not anchors:
+        return 0
+    if len(wanted) > 2 and (len(shared) == 1 or (len(wanted) > 8 and len(anchors) == 1)):
+        if not any(w.startswith("@") or len(w) >= 4 or support[w] >= 2 for w in anchors):
+            return 0
+    return sum(weights[w] * (3 if w.startswith("@") else 0.2 if w in BROAD else 1)
+               * (1 + 0.35 * support[w]) for w in sorted(shared))
 
 
 def stamp(path: Path) -> str:
@@ -114,46 +165,57 @@ def check(project: Path, guide: Path | None = None, focus=(), limit: int = 2) ->
     vocabulary = set().union(*interests)
     prior = []
     counts = Counter()
+    evidence = {}
     skipped = []
+    guide_date = stamp(guide.relative_to(project)) if guide else ""
     for path, kind in documents(project):
         if path == guide:
             continue
         rel = path.relative_to(project)
+        dated = stamp(rel)
         try:
             rows = list(visible(path))
         except OSError:
             skipped.append(rel.as_posix())
             continue
         for i, (line, body) in enumerate(rows):
-            words = tokens(body) & vocabulary
-            if not words:
-                continue
-            row = {"kind": kind, "path": rel.as_posix(), "line": line,
-                   "date": stamp(rel), "excerpt": body[:320]}
-            if kind in {"minutes", "transcript"} and re.search("[?？]", body) and i + 1 < len(rows):
-                after, context = rows[i + 1]
-                if after <= line + 3 and not context.startswith("#"):
-                    row["following"] = {"line": after, "excerpt": context[:320]}
-            counts.update(words)
-            prior.append((words, row))
+            seen = set()
+            for offset, fragment in windows(body):
+                words = tokens(fragment) & vocabulary
+                if not words:
+                    continue
+                row = {"kind": kind, "path": rel.as_posix(), "line": line,
+                       "date": dated, "excerpt": fragment}
+                if offset:
+                    row["offset"] = offset
+                if dated and guide_date:
+                    row["timing"] = ("later" if dated > guide_date else
+                                     "earlier" if dated < guide_date else "same_day")
+                if kind in {"minutes", "transcript"} and re.search("[?？]", fragment) and i + 1 < len(rows):
+                    after, context = rows[i + 1]
+                    if after <= line + 3 and not context.startswith("#") and offset + len(fragment) == len(body):
+                        row["following"] = {"line": after, "excerpt": context[:320]}
+                seen.update(words)
+                prior.append((words, row))
+            counts.update(seen)
+            if kind in {"minutes", "transcript"}:
+                for w in seen:
+                    evidence.setdefault(w, set()).add(kind)
     weights = {w: 1 + math.log((1 + len(prior)) / (1 + c)) for w, c in counts.items()}
+    support = Counter({w: len(kinds) for w, kinds in evidence.items()})
     checks = []
     for (number, query), wanted in zip(inputs, interests):
         matched = []
         for words, row in prior:
             shared = wanted & words
-            if not shared or (len(wanted) > 2 and len(shared) == 1 and max(map(len, shared)) < 5):
-                continue
-            if all(w.isdecimal() for w in shared):
-                continue
-            if len(wanted) > 8 and len(shared) < 3 and not any(len(w) >= 5 for w in shared):
-                continue
-            value = sum(weights[w] for w in sorted(shared))
-            matched.append((value, row["date"], dict(row, overlap=sorted(shared))))
+            if value := score(wanted, shared, weights, support):
+                matched.append((value, row["date"], dict(row, overlap=sorted(shared))))
         groups = {"guide": [], "minutes": [], "transcript": [], "judgment": []}
         for _, _, item in sorted(matched, key=lambda x: x[:2], reverse=True):
             group = groups[item["kind"]]
-            if len(group) < limit and all(p["excerpt"] != item["excerpt"] for p in group):
+            if len(group) < limit and all(p["excerpt"] != item["excerpt"] and
+                                          (p["path"], p["line"]) != (item["path"], item["line"])
+                                          for p in group):
                 group.append(item)
         checks.append({"line": number, "focus": query[:240], "candidates": groups})
     return {"checks": checks, "unreadable": skipped, "scope": "passage candidates only"}
