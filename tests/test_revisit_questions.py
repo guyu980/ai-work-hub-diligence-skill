@@ -105,6 +105,35 @@ class RevisitTests(unittest.TestCase):
         item = check(self.project, focus=["烘烤"])["checks"][0]["candidates"]["transcript"][0]
         self.assertEqual(item["following"]["line"], 2)
 
+    def test_companion_notes_do_not_count_as_earlier_interviews(self):
+        path = "输出文档/01_问题清单/"
+        self.write(path + "材料导读.md", "换线标定工作要多久？")
+        self.write(path + "Reading Notes.txt", "换线标定要两小时吗？")
+        self.write(path + "阅读导读后的访谈提纲.md", "换线标定工作取决于哪道工序？")
+        old = check(self.project, self.guide)["checks"][0]["candidates"]["guide"]
+        self.assertEqual([r["path"] for r in old], [path + "阅读导读后的访谈提纲.md"])
+
+    def test_metadata_between_turns_preserves_reply_coordinates(self):
+        account = '<mention-user id="example-account"/>'
+        clock = '<text color="gray">00:02:10</text>'
+        body = ("烘烤到什么程度？\n\n" + account + " " + clock + "\n\n"
+                "玻璃表面无水汽。" + account + "\n")
+        p = self.write("解析文本/文字记录.md", body)
+        result = check(self.project, focus=["烘烤"])
+        rows = result["checks"][0]["candidates"]["transcript"]
+        self.assertEqual(rows[0]["following"]["line"], 5)
+        self.assertIn("无水汽", rows[0]["following"]["excerpt"])
+        self.assertNotIn("example-account", json.dumps(result))
+        self.assertEqual(p.read_text(), body)
+
+    def test_do_not_bridge_omitted_content_or_strip_quoted_speech(self):
+        body = ('烘烤状态是什么？\n> 引用旧稿\n无关的另一段。\n'
+                '<text color="gray">烘烤日期如下。</text> <text color="gray">00:01:00</text>')
+        self.write("解析文本/文字记录.md", body)
+        rows = check(self.project, focus=["烘烤"])["checks"][0]["candidates"]["transcript"]
+        self.assertEqual({r["line"] for r in rows}, {1, 4})
+        self.assertFalse(any("following" in r for r in rows))
+
     def test_self_reference_audit_is_advisory(self):
         self.guide.unlink()
         self.project.joinpath("输出文档/01_问题清单").rmdir()
